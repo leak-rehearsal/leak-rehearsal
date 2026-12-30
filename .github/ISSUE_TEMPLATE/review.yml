@@ -1,0 +1,44 @@
+name: Ask for a paid review
+description: $99 check, or $249 check and fix
+title: "Review request"
+labels: ["review-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Please do not post your app's name or address, code, keys, or customer data. We will agree a private way to share files.
+  - type: input
+    id: tables
+    attributes:
+      label: Roughly how many database tables does the app have?
+      placeholder: "for example 14"
+    validations:
+      required: true
+  - type: dropdown
+    id: sharing
+    attributes:
+      label: Who shares data in your app?
+      options:
+        - Every account is separate
+        - People share data in teams or workspaces
+        - Some data is public
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: What do you need?
+      options:
+        - Check ($99)
+        - Check and fix ($249)
+        - Not sure yet
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Permission
+      options:
+        - label: I own this app, or its owner has authorised me to request a review.
+          required: true

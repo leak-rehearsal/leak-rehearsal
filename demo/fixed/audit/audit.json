@@ -1,0 +1,7 @@
+{
+  "userA": "aaaaaaaa-0000-4000-8000-000000000001",
+  "userB": "bbbbbbbb-0000-4000-8000-000000000002",
+  "publicTables": ["plans"],
+  "publicBuckets": ["avatars"],
+  "owners": { "order_summary": "user_id" }
+}

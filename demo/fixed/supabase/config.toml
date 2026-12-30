@@ -1,0 +1,4 @@
+project_id = "demo"
+
+[functions.send-receipt]
+verify_jwt = true

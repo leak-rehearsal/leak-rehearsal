@@ -1,0 +1,20 @@
+{
+  "name": "leak-rehearsal",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "leak-rehearsal": "src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  },
+  "description": "Rebuild a Supabase database locally and prove whether a stranger or another customer can read, change or delete its data.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}
