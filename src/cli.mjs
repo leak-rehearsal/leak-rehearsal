@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import v8 from 'node:v8';
 import { audit } from './audit.mjs';
 import { toMarkdown } from './report.mjs';
+
+// Node can deadlock when V8's Maglev compiler triggers a GC as the event loop drains:
+// https://github.com/nodejs/node/issues/54918
+v8.setFlagsFromString('--no-maglev');
 
 const [dir, out] = process.argv.slice(2);
 if (!dir) {
