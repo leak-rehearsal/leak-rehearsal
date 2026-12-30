@@ -1,0 +1,59 @@
+:root{color-scheme:light;--bg:#f7f6f1;--panel:#fffefa;--ink:#1d2320;--soft:#59625c;--line:#d9d8ce;--leak:#b3261e;--leak-bg:#fbe9e6;--safe:#1c6b48;--safe-bg:#e6f1ea;--btn:#1d2320;--btn-ink:#fffefa}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141816;--panel:#1c211e;--ink:#eeece4;--soft:#a5ada7;--line:#343b37;--leak:#ff9d92;--leak-bg:#3a201d;--safe:#8ed3b0;--safe-bg:#1b3126;--btn:#eeece4;--btn-ink:#141816}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header{padding:24px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+.name{text-decoration:none}
+.name{font-weight:650}
+a{color:inherit;text-underline-offset:4px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--safe);outline-offset:3px}
+h1,h2{font-family:ui-serif,"Iowan Old Style",Georgia,serif;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.07;max-width:17ch}
+h2{font-size:clamp(27px,4vw,36px);line-height:1.18}
+.hero{padding:48px 0 40px;display:grid;gap:24px}
+.lede{font-size:19px;color:var(--soft);max-width:58ch}
+.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:12px;background:var(--btn);color:var(--btn-ink);font-weight:600;text-decoration:none}
+.cta:hover{opacity:.88}
+.row{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:24px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.bar h2{font:650 18px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+.bar p{color:var(--soft);font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 16px;border:0;border-radius:8px;background:none;color:var(--soft);cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.person h3{font-size:16px;font-weight:650}
+.person>p{font-size:14px;color:var(--soft);margin-bottom:12px}
+.inv{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;list-style:none;padding:0;display:grid;gap:8px}
+.inv li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 12px;border-radius:8px;background:var(--safe-bg);color:var(--safe);overflow-wrap:anywhere}
+.inv li.leak{background:var(--leak-bg);color:var(--leak)}
+.inv li.none{background:none;border:1px dashed var(--line);color:var(--soft)}
+.verdict{font-weight:600}
+.verdict.bad{color:var(--leak)}.verdict.ok{color:var(--safe)}
+section{padding:56px 0;display:grid;gap:24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.two h3,.price h3{font-size:18px;font-weight:650;margin-bottom:8px}
+.list{padding-left:20px;display:grid;gap:8px}
+.prices{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.price{padding:32px;display:grid;gap:16px;align-content:start}
+.price+.price{border-left:1px solid var(--line)}
+.amount{font:500 44px/1 ui-serif,"Iowan Old Style",Georgia,serif}
+.note{color:var(--soft)}
+section p,section li{max-width:54ch}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--soft);font-size:15px}
+@media (max-width:720px){.people,.two,.prices{grid-template-columns:1fr}.price+.price{border-left:0;border-top:1px solid var(--line)}.wrap{padding:0 16px}.hero{padding-top:24px}section{padding:40px 0}.price{padding:24px}.demo{padding:16px}}
+pre{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+pre code{font-size:1em}
+.guide{max-width:680px;padding-bottom:56px}
+.guide h1{font-size:clamp(34px,6vw,52px);max-width:none}
+.guide section{padding:32px 0 0;gap:16px}
+.guide h3{font-size:18px;font-weight:650;margin-top:8px}
+.guide .byline{color:var(--soft);font-size:15px;max-width:54ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}

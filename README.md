@@ -1,10 +1,26 @@
-# Leak Rehearsal
+# Leak Rehearsal: test Supabase RLS by attacking a local copy
 
-Can a stranger read your Supabase app's data? Can one customer read another's?
+Can a stranger read your Supabase app's data? Can one customer read another's? Row level security (RLS) can be switched on and still let them.
 
-Leak Rehearsal answers that by trying. It rebuilds your database in memory from your migration files, fills it with made-up users, then attacks it as a visitor who is not logged in and as a second ordinary customer. Every attack is rolled back, and your live project is never contacted.
+Leak Rehearsal finds out by trying. It rebuilds your database in memory from your migration files, fills it with made-up users, then attacks it as a visitor who is not logged in and as a second ordinary customer. Every attack is rolled back, and your live project is never contacted.
 
-[See a sample report](docs/sample-report.md) from a demo app with deliberate mistakes.
+```
+$ node src/cli.mjs demo/broken report.md
+critical read:anon:invoices
+critical write:anon:invoices
+critical read:anon:order_summary
+critical promote:profiles.role
+critical promote:profiles.credits
+critical secret:src/supabaseClient.ts:5
+high     forge:anon:invoices
+high     forge:user:notes
+high     read:user:profiles
+high     rpc:export_customers
+high     bucket:passports
+review   edge:send-receipt
+```
+
+The report shows what was run, what came back and the SQL to fix it. [See the full sample report](docs/sample-report.md).
 
 ## Try it
 
@@ -14,9 +30,11 @@ Needs Node 22 or newer. No Docker, no Postgres install.
 git clone https://github.com/leak-rehearsal/leak-rehearsal
 cd leak-rehearsal
 npm install
-node src/cli.mjs demo/broken report.md   # finds 12 problems
-node src/cli.mjs demo/fixed report.md    # finds none
+node src/cli.mjs demo/broken report.md   # 11 proven problems, 1 to review
+node src/cli.mjs demo/fixed report.md    # none
 ```
+
+Not ready to install anything? [Test your RLS policies by hand in the SQL editor](https://leak-rehearsal.github.io/leak-rehearsal/test-supabase-rls.html).
 
 ## Run it on your own app
 
@@ -67,7 +85,14 @@ Exit codes: `0` nothing proven, `1` problems found, `3` incomplete. **Treat `3` 
 - It only tests the `public` schema and `storage`.
 - It does not cover business logic, payments, hosting or third-party services. A clean result is not a guarantee.
 
-Run Supabase's free Security Advisor too. It finds missing settings, while this checks what those settings actually let people do.
+## How it compares
+
+| | What it does | Difference |
+|---|---|---|
+| Supabase Security Advisor | finds missing or risky settings | doesn't know which rows you meant to share; run it as well |
+| [Supabase RLS Tester](https://supabase.com/changelog/45233-feature-preview-rls-tester) (feature preview) | runs a query as any user and shows which policies applied | only `select` at launch, one query at a time |
+| [pgTAP tests](https://supabase.com/docs/guides/database/postgres/testing-row-level-security) | keeps rules correct as the app changes | you write each expectation |
+| Leak Rehearsal | tries reads and writes on every table with test rows | sees only what is in your migrations |
 
 ## Want someone to do it for you?
 

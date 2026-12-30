@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to test Supabase RLS policies in the SQL editor | Leak Rehearsal</title>
+<meta name="description" content="Copy-paste SQL to check whether your Supabase row level security works: act as a visitor and as a second user, then try to read, change and forge rows.">
+<link rel="canonical" href="https://leak-rehearsal.github.io/leak-rehearsal/test-supabase-rls.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Leak Rehearsal">
+<meta property="og:title" content="How to test Supabase RLS policies in the SQL editor">
+<meta property="og:description" content="Copy-paste SQL: act as a visitor and as a second user, then try to read, change and forge rows.">
+<meta property="og:url" content="https://leak-rehearsal.github.io/leak-rehearsal/test-supabase-rls.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header><a class="name" href="./">Leak Rehearsal</a><nav aria-label="Main"><a href="https://github.com/leak-rehearsal/leak-rehearsal">Free tool on GitHub</a></nav></header>
+<main class="guide">
+<div class="hero">
+  <h1>How to test Supabase RLS policies</h1>
+  <p class="lede">Become a second user in the SQL editor, then try to read and change the first user's rows. If it works for you, it works for anyone who signs up.</p>
+  <p class="byline">Every query here was run against <a href="https://github.com/leak-rehearsal/leak-rehearsal/tree/main/demo">a demo app with known holes and its fixed copy</a>, on a local Postgres with stand-ins for Supabase login and storage. Last checked 30 December 2026.</p>
+</div>
+
+<section>
+  <h2>Before you start</h2>
+  <p><strong>Use a local or staging copy.</strong> The write tests below undo themselves with <code>rollback</code>, but they briefly lock rows and fire your triggers.</p>
+  <p>The SQL editor normally runs as an admin role that skips row level security, so a plain <code>select</code> there proves nothing. Each test therefore switches role first.</p>
+  <p>You need two test accounts, A and B, with at least one row each. This gets their ids:</p>
+<pre tabindex="0" data-check="users"><code>select id, email from auth.users order by created_at limit 10;</code></pre>
+  <p>The examples use a table called <code>invoices</code> with a <code>user_id</code> column. Swap in your own names, and replace A's id (<code>aaaaaaaa-…</code>) and B's id (<code>bbbbbbbb-…</code>). Run each block whole.</p>
+</section>
+
+<section>
+  <h2>1. Find tables with RLS switched off</h2>
+<pre tabindex="0" data-check="off"><code>select relname as table_name
+from pg_class
+where relnamespace = 'public'::regnamespace
+  and relkind in ('r', 'p')
+  and not relrowsecurity;</code></pre>
+  <p>Any table listed here has no row rules at all. If the API roles have access to it, everyone can reach every row.</p>
+</section>
+
+<section>
+  <h2>2. Try to read someone else's rows</h2>
+  <h3>As a visitor who is not logged in</h3>
+<pre tabindex="0" data-check="read-anon"><code>begin;
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+select count(*) as rows_a_stranger_sees from public.invoices;
+rollback;</code></pre>
+  <h3>As user B</h3>
+<pre tabindex="0" data-check="read-user"><code>begin;
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+select count(*) as other_peoples_rows
+from public.invoices
+where user_id is distinct from 'bbbbbbbb-0000-4000-8000-000000000002';
+rollback;</code></pre>
+  <p>For private data, both should be 0. "Permission denied" is also a pass.</p>
+</section>
+
+<section>
+  <h2>3. Try to change and forge rows</h2>
+  <p>Reads and writes have separate policies, so a table can hide its rows and still let a stranger overwrite them. This test changes rows as B, then goes back to admin to count the damage.</p>
+<pre tabindex="0" data-check="update"><code>begin;
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+update public.invoices set customer_email = 'changed-by-b';
+reset role;
+select count(*) as other_peoples_rows_changed
+from public.invoices
+where customer_email = 'changed-by-b'
+  and user_id is distinct from 'bbbbbbbb-0000-4000-8000-000000000002';
+rollback;</code></pre>
+  <p>The <code>update</code> has no <code>where</code> on purpose. Adding one makes Postgres apply the read policy too, which can hide a broken update policy.</p>
+  <p>Next, create a row as B that claims to belong to A:</p>
+<pre tabindex="0" data-check="forge"><code>begin;
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+insert into public.invoices (user_id, customer_email, amount_cents)
+values ('aaaaaaaa-0000-4000-8000-000000000001', 'forged@example.com', 1);
+rollback;</code></pre>
+  <p>You want an error: "new row violates row-level security policy". If it reports success, B can write in A's name. An error about a missing or duplicate value means the test row was incomplete, so fill it in and try again.</p>
+</section>
+
+<section>
+  <h2>4. Try to make yourself an admin</h2>
+  <p>"Users can update their own profile" sounds safe until <code>role</code>, <code>plan</code> or <code>credits</code> is a column in that profile. RLS picks rows, not columns.</p>
+<pre tabindex="0" data-check="promote"><code>begin;
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"bbbbbbbb-0000-4000-8000-000000000002","role":"authenticated"}';
+update public.profiles set role = 'admin'
+where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+reset role;
+select role from public.profiles
+where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+rollback;</code></pre>
+  <p>If the answer is <code>admin</code>, limit which columns users may update:</p>
+<pre tabindex="0" data-check="promote-fix"><code>revoke update on public.profiles from anon, authenticated;
+grant update (full_name, phone) on public.profiles to authenticated;</code></pre>
+</section>
+
+<section>
+  <h2>5. Check the ways around RLS</h2>
+  <h3>Views</h3>
+  <p>A view normally reads its tables with its owner's rights, which skips their policies. This lists the views that do:</p>
+<pre tabindex="0" data-check="views"><code>select relname as view_name
+from pg_class
+where relnamespace = 'public'::regnamespace
+  and relkind = 'v'
+  and not coalesce(reloptions && array[
+    'security_invoker=true', 'security_invoker=on', 'security_invoker=1'
+  ], false);</code></pre>
+  <p>Fix one with <code>alter view public.your_view set (security_invoker = true);</code></p>
+  <h3>Functions</h3>
+  <p><code>SECURITY DEFINER</code> functions also run with their owner's rights. These can be called through your API:</p>
+<pre tabindex="0" data-check="functions"><code>select proname as function_name,
+  has_function_privilege('anon', oid, 'execute') as visitors_can_call,
+  has_function_privilege('authenticated', oid, 'execute') as users_can_call
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and prosecdef
+  and (has_function_privilege('anon', oid, 'execute')
+    or has_function_privilege('authenticated', oid, 'execute'));</code></pre>
+  <p>Not every result is a bug. Read each one and ask whether it checks who is calling.</p>
+  <h3>Storage</h3>
+<pre tabindex="0" data-check="buckets"><code>select id from storage.buckets where public;</code></pre>
+  <p>Anyone with the link can open a file in a public bucket, whatever your storage policies say. That is fine for avatars and wrong for passports.</p>
+</section>
+
+<section>
+  <h2>Which way of testing to use</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Ways to test RLS">
+  <table>
+    <thead><tr><th scope="col">Method</th><th scope="col">Good for</th><th scope="col">Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>Queries on this page</td><td>A first look at your most sensitive tables</td><td>One table at a time, by hand</td></tr>
+      <tr><td>Supabase Security Advisor</td><td>Finding missing settings</td><td>It doesn't know which rows you meant to share</td></tr>
+      <tr><td><a href="https://supabase.com/changelog/45233-feature-preview-rls-tester">Supabase RLS Tester</a> (feature preview)</td><td>Seeing which policies a read goes through</td><td>Only <code>select</code> at launch, no writes</td></tr>
+      <tr><td><a href="https://supabase.com/docs/guides/database/postgres/testing-row-level-security">pgTAP tests</a></td><td>Keeping rules correct as the app changes</td><td>You write each expectation</td></tr>
+      <tr><td><a href="https://github.com/leak-rehearsal/leak-rehearsal">Leak Rehearsal</a> (ours, free)</td><td>Trying reads and writes on every table with test rows</td><td>Sees only what is in your migration files</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Passing all of this is a good sign, not a guarantee. It doesn't cover payments, business logic or a <code>service_role</code> key left in your frontend code.</p>
+</section>
+
+<section>
+  <h2>Rather have someone check it for you?</h2>
+  <p>We run these attacks and more on a copy, then explain each finding with its fix. From $99, and we never need your live app or passwords.</p>
+  <div class="row"><a class="cta" href="./">See what a review includes</a></div>
+</section>
+</main>
+<footer>Only test projects you own or have permission to test. AI tools assist with this work.</footer>
+</div>
+</body>
+</html>

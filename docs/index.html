@@ -3,72 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Leak Rehearsal: can a stranger read your Supabase app's data?</title>
-<meta name="description" content="We rebuild your Supabase database on a separate machine, then try to read, change and delete your customers' data as a stranger. You get proof and the fix.">
-<style>
-:root{color-scheme:light;--bg:#f7f6f1;--panel:#fffefa;--ink:#1d2320;--soft:#59625c;--line:#d9d8ce;--leak:#b3261e;--leak-bg:#fbe9e6;--safe:#1c6b48;--safe-bg:#e6f1ea;--btn:#1d2320;--btn-ink:#fffefa}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141816;--panel:#1c211e;--ink:#eeece4;--soft:#a5ada7;--line:#343b37;--leak:#ff9d92;--leak-bg:#3a201d;--safe:#8ed3b0;--safe-bg:#1b3126;--btn:#eeece4;--btn-ink:#141816}}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:400 17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:0 24px}
-header{padding:24px 0;display:flex;justify-content:space-between;align-items:center;gap:16px}
-.name{font-weight:650}
-a{color:inherit;text-underline-offset:4px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--safe);outline-offset:3px}
-h1,h2{font-family:ui-serif,"Iowan Old Style",Georgia,serif;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
-h1{font-size:clamp(38px,7vw,64px);line-height:1.07;max-width:15ch}
-h2{font-size:clamp(27px,4vw,36px);line-height:1.18}
-.hero{padding:48px 0 40px;display:grid;gap:24px}
-.lede{font-size:19px;color:var(--soft);max-width:58ch}
-.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:12px;background:var(--btn);color:var(--btn-ink);font-weight:600;text-decoration:none}
-.cta:hover{opacity:.88}
-.row{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}
-.demo{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:24px}
-.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
-.bar p{color:var(--soft);font-size:15px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
-.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 16px;border:0;border-radius:8px;background:none;color:var(--soft);cursor:pointer}
-.seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
-.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.person h3{font-size:16px;font-weight:650}
-.person>p{font-size:14px;color:var(--soft);margin-bottom:12px}
-.inv{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;list-style:none;padding:0;display:grid;gap:8px}
-.inv li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:10px 12px;border-radius:8px;background:var(--safe-bg);color:var(--safe);overflow-wrap:anywhere}
-.inv li.leak{background:var(--leak-bg);color:var(--leak)}
-.inv li.none{background:none;border:1px dashed var(--line);color:var(--soft)}
-.verdict{font-weight:600}
-.verdict.bad{color:var(--leak)}.verdict.ok{color:var(--safe)}
-section{padding:56px 0;display:grid;gap:24px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
-.two h3,.price h3{font-size:18px;font-weight:650;margin-bottom:8px}
-.list{padding-left:20px;display:grid;gap:8px}
-.prices{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.price{padding:32px;display:grid;gap:16px;align-content:start}
-.price+.price{border-left:1px solid var(--line)}
-.amount{font:500 44px/1 ui-serif,"Iowan Old Style",Georgia,serif}
-.note{color:var(--soft);max-width:66ch}
-footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--soft);font-size:15px}
-@media (max-width:720px){.people,.two,.prices{grid-template-columns:1fr}.price+.price{border-left:0;border-top:1px solid var(--line)}.wrap{padding:0 16px}.hero{padding-top:24px}section{padding:40px 0}.price{padding:24px}.demo{padding:16px}}
-</style>
+<title>Supabase RLS check: can a stranger read your app's data? | Leak Rehearsal</title>
+<meta name="description" content="Row level security can be switched on and still leak. We rebuild your Supabase database on a separate machine, try to read and change your customers' data as a stranger, and send you proof and the fix.">
+<link rel="canonical" href="https://leak-rehearsal.github.io/leak-rehearsal/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Leak Rehearsal">
+<meta property="og:title" content="Can a stranger read your Supabase app's data?">
+<meta property="og:description" content="Row level security can be switched on and still leak. We rebuild your Supabase database on a separate machine, try to read and change your customers' data as a stranger, and send you proof and the fix.">
+<meta property="og:url" content="https://leak-rehearsal.github.io/leak-rehearsal/">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
-<header><span class="name">Leak Rehearsal</span><a href="https://github.com/leak-rehearsal/leak-rehearsal">Free tool on GitHub</a></header>
+<header><span class="name">Leak Rehearsal</span><nav aria-label="Main"><a href="test-supabase-rls.html">Test it yourself</a><a href="https://github.com/leak-rehearsal/leak-rehearsal">Free tool on GitHub</a></nav></header>
 <main>
 <div class="hero">
-  <h1>Can a stranger read your app's data?</h1>
-  <p class="lede">You built an app with Lovable, Bolt or Cursor, on Supabase. We rebuild its database on a separate machine, then try to read, change and delete your customers' records. You get proof of what worked, and the fix.</p>
+  <h1>Can a stranger read your Supabase app's data?</h1>
+  <p class="lede">You built an app with Lovable, Bolt or Cursor. Row level security may be on, but that doesn't tell you what it lets through. We rebuild your database on a separate machine, then try to read, change and delete your customers' records. You get proof of what worked, and the fix.</p>
   <div class="row"><a class="cta" href="https://github.com/leak-rehearsal/leak-rehearsal/issues/new?template=review.yml">Ask for a review</a><a href="https://github.com/leak-rehearsal/leak-rehearsal/blob/main/docs/sample-report.md">Read a sample report</a></div>
 </div>
 
 <div class="demo">
-  <div class="bar"><p>Who can see the invoices in our demo app. Red rows belong to someone else.</p>
+  <div class="bar"><div><h2>Who can see the invoices in our demo app?</h2><p>Rows marked "exposed" belong to someone else.</p></div>
     <div class="seg" role="group" aria-label="Demo app state"><button type="button" data-v="before" aria-pressed="true">Before the fix</button><button type="button" data-v="after" aria-pressed="false">After the fix</button></div></div>
   <div class="people" id="people">
-    <div class="person"><h3>A stranger</h3><p>Not logged in</p><ul class="inv"><li class="leak"><span>client-a@example.com</span><span>$120</span></li><li class="leak"><span>client-b@example.com</span><span>$45</span></li></ul></div>
-    <div class="person"><h3>Bob</h3><p>Customer, owns the $45 invoice</p><ul class="inv"><li class="leak"><span>client-a@example.com</span><span>$120</span></li><li><span>client-b@example.com</span><span>$45</span></li></ul></div>
-    <div class="person"><h3>Alice</h3><p>Customer, owns the $120 invoice</p><ul class="inv"><li><span>client-a@example.com</span><span>$120</span></li><li class="leak"><span>client-b@example.com</span><span>$45</span></li></ul></div>
+    <div class="person"><h3>A stranger</h3><p>Not logged in</p><ul class="inv"><li class="leak"><span>client-a@example.com</span><span>$120 exposed</span></li><li class="leak"><span>client-b@example.com</span><span>$45 exposed</span></li></ul></div>
+    <div class="person"><h3>Bob</h3><p>Customer, owns the $45 invoice</p><ul class="inv"><li class="leak"><span>client-a@example.com</span><span>$120 exposed</span></li><li><span>client-b@example.com</span><span>$45</span></li></ul></div>
+    <div class="person"><h3>Alice</h3><p>Customer, owns the $120 invoice</p><ul class="inv"><li><span>client-a@example.com</span><span>$120</span></li><li class="leak"><span>client-b@example.com</span><span>$45 exposed</span></li></ul></div>
   </div>
   <p class="verdict bad" id="verdict" aria-live="polite">Everyone sees everything, and could delete it too. On screen, the app would look normal.</p>
 </div>
@@ -87,7 +48,15 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--soft);fo
     <div class="price"><h3>Check</h3><p class="amount">$99</p><p>Every finding is reviewed and explained, not just listed. Delivered within 48 hours of getting your files.</p></div>
     <div class="price"><h3>Check and fix</h3><p class="amount">$249</p><p>Everything in Check, plus the fixes written as one migration file and every test run again. Delivered within 4 days.</p></div>
   </div>
-  <p class="note">Both cover up to 25 tables. For a bigger app, tell us the number of tables and we'll quote first. You can also run the same tool yourself for free.</p>
+  <p class="note">Both cover up to 25 tables. For a bigger app, tell us the number of tables and we'll quote first.</p>
+</section>
+
+<section>
+  <h2>Or check it yourself, free</h2>
+  <div class="two">
+    <div><h3>With the SQL editor</h3><p>Copy a few queries, act as a second customer and see what comes back. Nothing to install. <a href="test-supabase-rls.html">How to test Supabase RLS policies</a></p></div>
+    <div><h3>With our tool</h3><p>It tries the same attacks on every table that has test rows. You need a terminal, Node 22 and a small file of made-up data. <a href="https://github.com/leak-rehearsal/leak-rehearsal#try-it">Set it up from GitHub</a></p></div>
+  </div>
 </section>
 
 <section>
@@ -98,7 +67,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--soft);fo
 <footer>AI tools assist with this work. Tell us before sending files if your code must not be processed by them.</footer>
 </div>
 <script>
-const row=(who,sum,leak)=>`<li${leak?' class="leak"':''}><span>${who}</span><span>${sum}</span></li>`;
+const row=(who,sum,leak)=>`<li${leak?' class="leak"':''}><span>${who}</span><span>${sum}${leak?' exposed':''}</span></li>`;
 const a=['client-a@example.com','$120'],b=['client-b@example.com','$45'],none='<li class="none">No rows</li>';
 const states={
   before:{cells:[row(...a,1)+row(...b,1),row(...a,1)+row(...b,0),row(...a,0)+row(...b,1)],ok:false,text:'Everyone sees everything, and could delete it too. On screen, the app would look normal.'},
